@@ -53,8 +53,10 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    // Le site marl75.github.io est partagé entre plusieurs applis : on ne supprime que
+    // les anciennes versions de nos propres caches (collection-v1, collection-v2…)
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('collection-') && k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
