@@ -3,6 +3,7 @@
 // gardée dans Secret Manager et seule cette fonction l'utilise.
 // Mise en place de la clé : firebase functions:secrets:set ANTHROPIC_API_KEY
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { auth as authV1 } from 'firebase-functions/v1';
 import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { initializeApp } from 'firebase-admin/app';
@@ -81,7 +82,8 @@ async function trackReco(uid, status, usage) {
   }
 }
 
-export const recommendations = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, memory: '512MiB' }, async request => {
+// maxInstances : plafond de machines en parallèle, contre une rafale de demandes (coût borné)
+export const recommendations = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120, memory: '512MiB', maxInstances: 3 }, async request => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Connexion requise.');
   const input = cleanInput(request.data);
   const uid = request.auth.uid;
@@ -106,4 +108,14 @@ export const recommendations = onCall({ secrets: [ANTHROPIC_API_KEY], timeoutSec
   logger.info('recommandations', { uid, items: input.items.length, ...result.usage });
   await Promise.all([trackReco(uid, 'reco', result.usage), trackDaily(quota.day, uid, result.usage)]);
   return { profil: result.profil, recommandations: result.recommandations, remaining: quota.remaining };
+});
+
+// Compte supprimé (bouton « Supprimer mon compte ») : on efface aussi ses statistiques,
+// que l'appli n'a pas le droit d'effacer elle-même (cf. firestore.rules). Les totaux par jour
+// de recoDaily gardent seulement des compteurs, sans contenu.
+// Déclencheur de la génération 1 : la génération 2 n'en a pas pour la suppression d'un compte.
+export const cleanupDeletedUser = authV1.user().onDelete(async user => {
+  const db = getFirestore();
+  await Promise.all(['usage', 'recoUsage'].map(c => db.collection(c).doc(user.uid).delete()));
+  logger.info('compte supprimé : statistiques effacées', { uid: user.uid });
 });

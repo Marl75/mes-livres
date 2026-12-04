@@ -53,6 +53,12 @@ function renderProfileSelector() {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       ${t('langSwitch')}
     </button>
+    <a class="profile-action" href="privacy-policy.html">
+      ${icon('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>')}${t('privacy')}
+    </a>
+    ${DEMO ? '' : `<button class="profile-action danger" onclick="toggleProfileDropdown(); openDeleteAccount()">
+      ${icon('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>')}${t('deleteAccount')}
+    </button>`}
     <button class="profile-action danger" onclick="logoutUser()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       ${t('logout')}
@@ -76,6 +82,24 @@ function switchProfile(id) {
   rememberCurrentProfile();
   renderProfileSelector();
   render();
+}
+
+function openDeleteAccount() {
+  document.getElementById('delete-pw').value = '';
+  document.getElementById('delete-error').classList.remove('visible');
+  document.getElementById('delete-account-modal').classList.add('active');
+  document.getElementById('delete-pw').focus();
+}
+function closeDeleteAccount() { document.getElementById('delete-account-modal').classList.remove('active'); }
+async function submitDeleteAccount() {
+  const btn = document.getElementById('delete-confirm'), err = document.getElementById('delete-error');
+  btn.disabled = true; err.classList.remove('visible');
+  try { await deleteAccount(document.getElementById('delete-pw').value); }
+  catch (e) {
+    console.error(e);
+    err.textContent = translateAuthError(e && e.code); err.classList.add('visible');
+    btn.disabled = false;
+  }
 }
 
 function openProfileModal() {

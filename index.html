@@ -69,6 +69,7 @@
       Mot de passe oubli&eacute; ?
     </button>
     <a class="lang-link" href="?demo" data-i18n="tryDemo" style="display:block; text-align:center; margin-top:14px;">Essayer sans compte (démo)</a>
+    <a class="lang-link" href="privacy-policy.html" data-i18n="privacy" style="display:block; text-align:center; margin-top:8px;">Confidentialité</a>
     <button class="lang-link" onclick="toggleLanguage()" data-i18n="langSwitch">English</button>
   </div>
 </div>
@@ -240,6 +241,24 @@
 </div>
 
 <!-- Profile manager modal -->
+<div class="modal-overlay" id="delete-account-modal">
+  <div class="modal">
+    <h2 data-i18n="deleteAccount">Supprimer mon compte</h2>
+    <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 16px; line-height: 1.5;" data-i18n="deleteAccountBody">
+      Tous tes profils, leurs collections et leurs liens de partage seront effac&eacute;s pour de bon. Pense &agrave; exporter avant. Pour confirmer, entre ton mot de passe.
+    </p>
+    <div class="auth-error" id="delete-error"></div>
+    <div class="field">
+      <label for="delete-pw" data-i18n="password">Mot de passe</label>
+      <input type="password" id="delete-pw" autocomplete="current-password" onkeydown="if (event.key === 'Enter') submitDeleteAccount()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeDeleteAccount()" data-i18n="cancel">Annuler</button>
+      <button class="btn-primary btn-danger" id="delete-confirm" onclick="submitDeleteAccount()" data-i18n="deleteForGood">Supprimer d&eacute;finitivement</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="profile-modal">
   <div class="modal">
     <h2 data-i18n="manageProfiles">G&eacute;rer les profils</h2>

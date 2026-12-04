@@ -1151,6 +1151,8 @@ button.empty-state:hover { border-color: var(--accent); background: var(--accent
 }
 .btn-primary:hover { background: #d4b673; }
 .btn-primary:disabled { opacity: 0.5; pointer-events: none; }
+.btn-primary.btn-danger { background: var(--danger); color: #fff; }
+.btn-primary.btn-danger:hover { filter: brightness(1.1); }
 .star-input { display: flex; gap: 6px; cursor: pointer; }
 .star-input span {
   color: var(--text-faint);

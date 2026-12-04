@@ -87,9 +87,44 @@ async function resetPassword() {
   }
 }
 
-function logoutUser() {
+// Appareil partagé : à la déconnexion, on efface aussi la bibliothèque gardée sur l'appareil.
+// Avant, on envoie ce qui n'est pas encore parti ; si c'est impossible (hors connexion), on demande.
+async function logoutUser() {
   if (DEMO) { location.href = location.pathname; return; }   // quitter la démo
-  auth.signOut();
+  if (pendingSave) await saveToFirestore();
+  if (pendingSave && !confirm(t('logoutPending'))) return;
+  clearTimeout(saveTimer); clearTimeout(retryTimer);
+  await auth.signOut();
+  clearLocalAccountData();
+}
+
+// Données d'un compte gardées sur l'appareil : bibliothèque, profil choisi, recommandations,
+// plateformes de streaming. Les réglages d'affichage (langue, tri, vues) restent.
+function clearLocalAccountData() {
+  try {
+    const exact = [LOCAL_CACHE_KEY, OLD_STATE_KEY, OLD_STORAGE_KEY, SESSION_KEY, WATCH_CACHE_KEY, WATCH_IDS_KEY];
+    const prefixes = [PROFILE_KEY + '-', RECO_KEY + '-'];
+    Object.keys(localStorage)
+      .filter(k => exact.includes(k) || prefixes.some(p => k.startsWith(p)))
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+
+// Suppression du compte : liens de partage, bibliothèque, puis le compte lui-même.
+// Les statistiques (usage, recoUsage) sont effacées par la fonction serveur cleanupDeletedUser.
+// Firebase exige une connexion récente : on redemande le mot de passe. Il faut être en ligne.
+async function deleteAccount(password) {
+  if (navigator.onLine === false) throw { code: 'auth/network-request-failed' };
+  const user = auth.currentUser;
+  await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, password));
+  clearTimeout(saveTimer); clearTimeout(retryTimer);
+  stopListening();
+  const shareIds = state.profiles.map(p => p.shareId).filter(Boolean);
+  await Promise.all(shareIds.map(id => db.collection('shares').doc(id).delete()));
+  await userDoc().delete();
+  await user.delete();
+  clearLocalAccountData();
+  location.reload();
 }
 
 // Enter key on auth fields
